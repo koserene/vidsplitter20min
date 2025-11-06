@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Video Splitter</title>
+<style>
+body { font-family: sans-serif; text-align: center; margin: 50px; }
+#dropzone { border: 2px dashed #888; padding: 40px; cursor: pointer; }
+a { display: block; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h2>🎞️ Split into 20-minute parts</h2>
+<form id="uploadForm">
+  <input type="file" id="video" name="video" accept="video/*" hidden>
+  <div id="dropzone">Click or drop a file here</div>
+  <button type="submit">Upload & Split</button>
+</form>
+<div id="links"></div>
+
+<script>
+const form = document.getElementById("uploadForm");
+const input = document.getElementById("video");
+const drop = document.getElementById("dropzone");
+const links = document.getElementById("links");
+
+drop.onclick = () => input.click();
+drop.ondragover = e => { e.preventDefault(); drop.style.background="#eee"; };
+drop.ondragleave = () => drop.style.background="";
+drop.ondrop = e => {
+  e.preventDefault();
+  input.files = e.dataTransfer.files;
+  drop.textContent = e.dataTransfer.files[0].name;
+};
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  if (!input.files.length) return alert("Choose a file first");
+  links.innerHTML = "⏳ Uploading and splitting...";
+  const fd = new FormData();
+  fd.append("video", input.files[0]);
+  try {
+    const r = await fetch("/upload", { method:"POST", body:fd });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    links.innerHTML = d.parts.map(f=>`<a href="${f}" download>${f.split("/").pop()}</a>`).join("");
+  } catch(e) {
+    links.innerHTML = "❌ " + e.message;
+  }
+};
+</script>
+</body>
+</html>
